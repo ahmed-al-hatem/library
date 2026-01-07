@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Category;
 use App\ResponseHelper;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
 
 class CategoryController extends Controller
 {
@@ -15,7 +16,7 @@ class CategoryController extends Controller
     public function index()
     {
         $categories =  Category::all();
-       return ResponseHelper::success(' جميع الأصناف',$categories);
+        return ResponseHelper::success(' جميع الأصناف', $categories);
     }
 
     /**
@@ -24,15 +25,25 @@ class CategoryController extends Controller
     public function store(Request $request)
     {
         $request->validate([
-            'name' => 'required|max:50|unique:categories'
+            'name' => 'required|max:50|unique:categories',
+            'image' => 'nullable|image|mimes:jpg,jpeg,png|max:2048',
         ]);
         $category = new Category();
         $category->name = $request->name;
         $category->save();
-        return ResponseHelper::success("تمت إضافة الصنف" , $category);
+
+        if ($request->hasFile('image')) {
+            $file = $request->file('image');
+            $filename = "$request->name." . $file->extension();
+            Storage::putFileAs('category-images', $file, $filename);
+            $category->image = $filename;
+            $category->save();
+        }
+
+        return ResponseHelper::success("تمت إضافة الصنف", $category);
     }
 
-    
+
 
     /**
      * Update the specified resource in storage.
@@ -40,14 +51,26 @@ class CategoryController extends Controller
     public function update(Request $request, string $id)
     {
         $request->validate([
-            'name' => "required|max:50|unique:categories,name,$id"
+            'name' => "required|max:50|unique:categories,name,$id",
+            'image' => 'nullable|image|mimes:jpg,jpeg,png|max:2048',
         ]);
 
         $category = Category::find($id);
         $category->name = $request->name;
-        $category->save();
-        return ResponseHelper::success("تم تعديل الصنف" , $category);
 
+        if ($request->hasFile('image')) {
+            // delete old image if exists
+            if ($category->image) {
+                Storage::delete('category-images/' . $category->image);
+            }
+            $file = $request->file('image');
+            $filename = "$request->name." . $file->extension();
+            Storage::putFileAs('category-images', $file, $filename);
+            $category->image = $filename;
+        }
+
+        $category->save();
+        return ResponseHelper::success("تم تعديل الصنف", $category);
     }
 
     /**
@@ -56,7 +79,10 @@ class CategoryController extends Controller
     public function destroy(string $id)
     {
         $category = Category::find($id);
+        if ($category->image) {
+            Storage::delete('category-images/' . $category->image);
+        }
         $category->delete();
-        return ResponseHelper::success("تم حذف الصنف" , $category);
+        return ResponseHelper::success("تم حذف الصنف", $category);
     }
 }

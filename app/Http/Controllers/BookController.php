@@ -7,6 +7,7 @@ use App\Http\Requests\StoreBookRequest;
 use App\Http\Requests\UpdateBookRequest;
 use App\ResponseHelper;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\Rule;
 
 class BookController extends Controller
 {
@@ -26,8 +27,17 @@ class BookController extends Controller
      */
     public function store(StoreBookRequest $request)
     {
-        //  return $request->all();
-        $book = Book::create($request->all());
+        $validate = $request->validate([
+        'title' => 'required|max:70',
+        'ISBN' => 'required|size:13|unique:books,ISBN',
+        'price' => 'nullable|numeric|min:0|max:99.99',        
+        'mortgage' => 'required|numeric|min:0|max:9999.99',   
+        'authorship_date' => 'nullable|date',
+        'category_id' => 'required|exists:categories,id',
+        'cover' => 'nullable|image|mimes:jpg,jpeg,png|max:2048',
+    ]);
+
+    $book = Book::create($validate);
 
         if ($request->hasFile('cover')){
             $file = $request->file('cover');
@@ -53,12 +63,21 @@ class BookController extends Controller
      */
     public function update(UpdateBookRequest $request, Book $book)
     {
-        $book->update($request->all());
+        $validate = $request->validate([
+        'title' => 'sometimes|required|max:70',
+        'ISBN' => ['sometimes','required','size:13', Rule::unique('books','ISBN')->ignore($book->id)],
+        'price' => 'sometimes|nullable|numeric|min:0|max:99.99',
+        'mortgage' => 'sometimes|required|numeric|min:0|max:9999.99',
+        'authorship_date' => 'sometimes|nullable|date',
+        'category_id' => 'sometimes|required|exists:categories,id',
+        'cover' => 'nullable|image|mimes:jpg,jpeg,png|max:2048',
+    ]);
+
+    $book->update($validate);
         return ResponseHelper::success("تمت تعديل الكتاب", $book);
 
     }
-
-    /**
+     /*
      * Remove the specified resource from storage.
      */
     public function destroy(Book $book)
