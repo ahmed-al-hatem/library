@@ -2,19 +2,17 @@
 
 namespace Database\Seeders;
 
-use Illuminate\Database\Seeder;
 use App\Models\Author;
+use Illuminate\Database\Console\Seeds\WithoutModelEvents;
+use Illuminate\Database\Seeder;
 
 class AuthorSeeder extends Seeder
 {
+    /**
+     * Run the database seeds.
+     */
     public function run(): void
     {
-        Author::insert([
-            ['name' => 'نجيب محفوظ'],
-            ['name' => 'غسان كنفاني'],
-            ['name' => 'أحلام مستغانمي'],
-            ['name' => 'محمود درويش'],
-            ['name' => 'جبران خليل جبران'],
-        ]);
+        Author::factory(10)->create();
     }
 }
